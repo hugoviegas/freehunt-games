@@ -68,4 +68,15 @@ describe('runCheck', () => {
     expect(s.gamesFound).toBe(1);
     expect(await repos.claims.list()).toHaveLength(0);
   });
+
+  it('notifies once about games that need the app open', async () => {
+    const repos = await setup();
+    const notify = jest.fn().mockResolvedValue(undefined);
+    const adapters = [fakeAdapter({ claim: async (g) => ({ game: g, status: 'requires_app' }) })];
+    const s = await runCheck({ repos, notify, adapters });
+    expect(s.pending).toHaveLength(1);
+    expect(await repos.claims.list()).toHaveLength(0);
+    await runCheck({ repos, notify, adapters });
+    expect(notify).toHaveBeenCalledTimes(1);
+  });
 });

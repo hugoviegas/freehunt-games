@@ -6,7 +6,7 @@ const accounts = (connected: string[]): AccountStatusSource => ({
   isConnected: async (id) => connected.includes(id),
 });
 
-describe('store adapters (stubs)', () => {
+describe('store adapters', () => {
   const adapters = createAdapters(accounts(['epic']));
 
   it('provides one adapter per store with the common interface', () => {
@@ -24,8 +24,8 @@ describe('store adapters (stubs)', () => {
     expect(states).toEqual([true, false, false, false]);
   });
 
-  it('returns no games and does not claim anything yet', async () => {
-    for (const a of adapters) {
+  it('returns no games and does not claim anything yet (stub stores)', async () => {
+    for (const a of adapters.filter((x) => x.id !== 'epic')) {
       expect(await a.checkFreeGames()).toEqual([]);
       const game: FreeGame = { id: '1', storeId: a.id, title: 'T', url: 'https://example.com' };
       const res = await a.claim(game);
