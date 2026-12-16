@@ -10,7 +10,7 @@ export function createAdapters(accounts: AccountStatusSource, deps: AdapterDeps 
   return [
     createEpicAdapter(accounts, deps),
     createSteamAdapter(accounts, deps),
-    createGogAdapter(accounts),
+    createGogAdapter(accounts, deps),
     createPrimeAdapter(accounts),
   ];
 }

@@ -1,7 +1,21 @@
-import { createStubAdapter } from '../stubAdapter';
-import type { AccountStatusSource, StoreAdapter } from '../types';
+import { fetchFreeGames } from '../gog/api';
+import { buildGameUrl, GOG_CLAIM_SCRIPT } from '../gog/claimScript';
+import type { AccountStatusSource, AdapterDeps, FreeGame, StoreAdapter } from '../types';
+import { claimViaWebView } from '../webClaim';
 
-// TODO: replace the stub with a real GOG implementation (see roadmap in README).
-export function createGogAdapter(accounts: AccountStatusSource): StoreAdapter {
-  return createStubAdapter('gog', 'GOG', accounts);
+export function createGogAdapter(accounts: AccountStatusSource, deps: AdapterDeps = {}): StoreAdapter {
+  return {
+    id: 'gog',
+    name: 'GOG',
+    isLoggedIn: () => accounts.isConnected('gog'),
+    // Public catalog endpoint; works without a session and in background tasks.
+    checkFreeGames: () => fetchFreeGames(deps.fetchImpl),
+    claim: (game: FreeGame) =>
+      claimViaWebView(deps, 'gog', 'GOG', game, () => ({
+        url: buildGameUrl(game),
+        script: GOG_CLAIM_SCRIPT,
+        title: `Claiming ${game.title}`,
+        timeoutMs: 180_000,
+      })),
+  };
 }
