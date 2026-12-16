@@ -7,27 +7,40 @@ export interface StoreAccount {
   storeId: StoreId;
   connected: boolean;
   connectedAt: string | null;
+  /** True when the store reported an expired session and the user must sign in again. */
+  needsReconnect: boolean;
 }
 
 interface AccountRow {
   store_id: StoreId;
   connected: number;
   connected_at: string | null;
+  needs_reconnect: number;
 }
 
 const toAccount = (r: AccountRow): StoreAccount => ({
   storeId: r.store_id,
   connected: r.connected === 1,
   connectedAt: r.connected_at,
+  needsReconnect: r.needs_reconnect === 1,
 });
 
 export function createAccountsRepo(db: Database) {
   return {
     async setConnected(storeId: StoreId, connected: boolean, now = new Date()): Promise<void> {
       await db.runAsync(
-        `INSERT INTO store_accounts (store_id, connected, connected_at) VALUES (?, ?, ?)
-         ON CONFLICT(store_id) DO UPDATE SET connected = excluded.connected, connected_at = excluded.connected_at`,
+        `INSERT INTO store_accounts (store_id, connected, connected_at, needs_reconnect) VALUES (?, ?, ?, 0)
+         ON CONFLICT(store_id) DO UPDATE SET connected = excluded.connected,
+           connected_at = excluded.connected_at, needs_reconnect = 0`,
         [storeId, connected ? 1 : 0, connected ? now.toISOString() : null],
+      );
+    },
+    /** Marks the session as expired: disconnected, but flagged so the UI asks to reconnect. */
+    async markExpired(storeId: StoreId): Promise<void> {
+      await db.runAsync(
+        `INSERT INTO store_accounts (store_id, connected, connected_at, needs_reconnect) VALUES (?, 0, NULL, 1)
+         ON CONFLICT(store_id) DO UPDATE SET connected = 0, connected_at = NULL, needs_reconnect = 1`,
+        [storeId],
       );
     },
     async isConnected(storeId: StoreId): Promise<boolean> {
@@ -105,6 +118,14 @@ export function createClaimHistoryRepo(db: Database) {
         [limit],
       );
       return rows.map(toClaim);
+    },
+    /** True if the latest attempt for this game failed at or after `since` (ISO string). */
+    async failedSince(storeId: StoreId, gameId: string, since: string): Promise<boolean> {
+      const row = await db.getFirstAsync<{ status: ClaimStatus; claimed_at: string }>(
+        'SELECT status, claimed_at FROM claim_history WHERE store_id = ? AND game_id = ? ORDER BY claimed_at DESC, id DESC LIMIT 1',
+        [storeId, gameId],
+      );
+      return row !== null && row.status === 'failed' && row.claimed_at >= since;
     },
     async hasClaimed(storeId: StoreId, gameId: string): Promise<boolean> {
       const row = await db.getFirstAsync<{ id: number }>(

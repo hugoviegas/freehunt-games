@@ -1,7 +1,5 @@
 import type { Database } from './types';
 
-export const SCHEMA_VERSION = 1;
-
 const MIGRATIONS: string[] = [
   // v1
   `
@@ -26,7 +24,11 @@ const MIGRATIONS: string[] = [
     value TEXT NOT NULL
   );
   `,
+  // v2: remember that a store's session expired so the UI can ask the user to reconnect
+  `ALTER TABLE store_accounts ADD COLUMN needs_reconnect INTEGER NOT NULL DEFAULT 0;`,
 ];
+
+export const SCHEMA_VERSION = MIGRATIONS.length;
 
 /** Applies pending migrations, tracked through `PRAGMA user_version`. */
 export async function migrate(db: Database): Promise<void> {

@@ -37,6 +37,9 @@ export async function runCheck(deps: CheckDeps): Promise<CheckSummary> {
       summary.gamesFound += games.length;
       for (const game of games) {
         if (await repos.claims.hasClaimed(game.storeId, game.id)) continue;
+        // Don't hammer a claim that just failed (or reopen the WebView on every launch).
+        const now = deps.now?.() ?? new Date();
+        if (await repos.claims.failedSince(game.storeId, game.id, new Date(now.getTime() - RETRY_AFTER_MS).toISOString())) continue;
         const result = await adapter.claim(game);
         if (result.status === 'not_implemented') continue;
         if (result.status === 'requires_app') {
@@ -52,6 +55,8 @@ export async function runCheck(deps: CheckDeps): Promise<CheckSummary> {
           message: result.message ?? null,
         });
         summary.results.push(result);
+        // The session may have expired during this claim: stop instead of failing every game.
+        if (!(await adapter.isLoggedIn())) break;
       }
     } catch (e) {
       summary.errors.push({ storeId: adapter.id, message: e instanceof Error ? e.message : String(e) });
@@ -81,6 +86,9 @@ export async function runCheck(deps: CheckDeps): Promise<CheckSummary> {
   return summary;
 }
 
+/** After a failed claim, wait this long before trying the same game again. */
+const RETRY_AFTER_MS = 12 * 60 * 60 * 1000;
+
 const PENDING_NOTIFIED_KEY = 'pendingNotified';
 
 /** Wires runCheck to the real database, adapters and notifications. */
@@ -92,7 +100,12 @@ export async function runCheckWithDefaults(deps: Pick<AdapterDeps, 'claimRunner'
     repos,
     adapters: createAdapters(repos.accounts, {
       claimRunner: deps.claimRunner,
-      onSessionExpired: (id) => repos.accounts.setConnected(id, false),
+      onSessionExpired: async (id) => {
+        await repos.accounts.markExpired(id);
+        if ((await repos.settings.getAll()).notificationsEnabled) {
+          await sendLocalNotification('Reconnect needed', `Your ${id} session expired. Open FreeHunt > Stores to sign in again.`);
+        }
+      },
     }),
     notify: sendLocalNotification,
   });
