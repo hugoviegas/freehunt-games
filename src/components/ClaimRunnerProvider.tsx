@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useMemo, useRef, useState, type
 import { Modal, StyleSheet, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 
-import { parseOutcome } from '../stores/epic/claimScript';
+import { parseOutcome } from '../stores/webClaim';
 import type { WebClaimOutcome, WebClaimRequest, WebClaimRunner } from '../stores/types';
 import { colors, spacing } from '../theme';
 import { Button } from './Button';

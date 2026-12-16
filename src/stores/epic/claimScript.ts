@@ -1,4 +1,4 @@
-import type { FreeGame, WebClaimOutcome } from '../types';
+import type { FreeGame } from '../types';
 
 /**
  * Epic's one-click checkout page for a single offer.
@@ -72,15 +72,3 @@ export const EPIC_CLAIM_SCRIPT = `
 })();
 true;
 `;
-
-export function parseOutcome(raw: string): WebClaimOutcome {
-  try {
-    const v = JSON.parse(raw) as Partial<WebClaimOutcome>;
-    if (v.status === 'claimed' || v.status === 'already_owned' || v.status === 'login_required' || v.status === 'failed') {
-      return { status: v.status, message: typeof v.message === 'string' ? v.message : undefined };
-    }
-  } catch {
-    // fall through
-  }
-  return { status: 'failed', message: 'Unrecognized message from claim page.' };
-}

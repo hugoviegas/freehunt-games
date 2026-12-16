@@ -1,6 +1,7 @@
 import { createEpicAdapter } from '../src/stores/adapters/epic';
 import { buildPromotionsUrl, fetchFreeGames, parseFreeGames, type EpicPromotionsResponse } from '../src/stores/epic/api';
-import { buildPurchaseUrl, EPIC_CLAIM_SCRIPT, parseOutcome } from '../src/stores/epic/claimScript';
+import { buildPurchaseUrl, EPIC_CLAIM_SCRIPT } from '../src/stores/epic/claimScript';
+import { parseOutcome } from '../src/stores/webClaim';
 import type { FreeGame, WebClaimRunner } from '../src/stores/types';
 
 const NOW = new Date('2026-06-10T12:00:00Z');
