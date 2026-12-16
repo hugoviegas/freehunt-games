@@ -50,8 +50,11 @@ export interface AccountStatusSource {
 
 /** Outcome reported by the script injected into a claim WebView. */
 export interface WebClaimOutcome {
-  status: 'claimed' | 'already_owned' | 'login_required' | 'failed';
+  /** `discovered` is used by pages that list offers instead of claiming one. */
+  status: 'claimed' | 'already_owned' | 'login_required' | 'failed' | 'discovered';
   message?: string;
+  /** Payload for `discovered` (untrusted: validate before use). */
+  data?: unknown;
 }
 
 export interface WebClaimRequest {
@@ -62,6 +65,8 @@ export interface WebClaimRequest {
   /** Shown to the user while the claim runs. */
   title: string;
   timeoutMs?: number;
+  /** Run without showing the WebView (only for read-only discovery; the user can't interact). */
+  hidden?: boolean;
 }
 
 /**

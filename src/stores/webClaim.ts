@@ -8,9 +8,14 @@ export function parseOutcome(raw: string): WebClaimOutcome {
       v.status === 'claimed' ||
       v.status === 'already_owned' ||
       v.status === 'login_required' ||
-      v.status === 'failed'
+      v.status === 'failed' ||
+      v.status === 'discovered'
     ) {
-      return { status: v.status, message: typeof v.message === 'string' ? v.message : undefined };
+      return {
+        status: v.status,
+        message: typeof v.message === 'string' ? v.message : undefined,
+        ...(v.status === 'discovered' ? { data: v.data } : {}),
+      };
     }
   } catch {
     // fall through
@@ -41,6 +46,9 @@ export async function claimViaWebView(
   if (outcome.status === 'login_required') {
     await deps.onSessionExpired?.(storeId);
     return { game, status: 'failed', message: `${storeName} session expired. Reconnect the store.` };
+  }
+  if (outcome.status === 'discovered') {
+    return { game, status: 'failed', message: 'Unexpected discovery result while claiming.' };
   }
   return { game, status: outcome.status, message: outcome.message };
 }

@@ -51,33 +51,40 @@ export function ClaimRunnerProvider({ children }: { children: ReactNode }) {
     [finish],
   );
 
+  const cancel = () => {
+    if (active) finish(active, { status: 'failed', message: 'Cancelled.' });
+  };
+  const webview = active ? (
+    <WebView
+      key={active.key}
+      source={{ uri: active.request.url }}
+      injectedJavaScript={active.request.script}
+      onMessage={(e) => finish(active, parseOutcome(e.nativeEvent.data))}
+      sharedCookiesEnabled
+      thirdPartyCookiesEnabled
+      domStorageEnabled
+      style={styles.webview}
+    />
+  ) : null;
+  const hidden = active?.request.hidden === true;
+
   return (
     <ClaimRunnerContext.Provider value={runner}>
       {children}
-      <Modal visible={active !== null} animationType="slide" onRequestClose={() => {
-          if (active) finish(active, { status: 'failed', message: 'Cancelled.' });
-        }}>
-        {active ? (
+      {hidden ? (
+        <View pointerEvents="none" style={styles.hidden}>
+          {webview}
+        </View>
+      ) : null}
+      <Modal visible={active !== null && !hidden} animationType="slide" onRequestClose={cancel}>
+        {active && !hidden ? (
           <View style={styles.root}>
             <View style={styles.header}>
               <Body>{active.request.title}</Body>
               <Muted>If a verification (captcha) appears, complete it. This closes by itself.</Muted>
-              <Button
-                title="Cancel"
-                variant="secondary"
-                onPress={() => finish(active, { status: 'failed', message: 'Cancelled.' })}
-              />
+              <Button title="Cancel" variant="secondary" onPress={cancel} />
             </View>
-            <WebView
-              key={active.key}
-              source={{ uri: active.request.url }}
-              injectedJavaScript={active.request.script}
-              onMessage={(e) => finish(active, parseOutcome(e.nativeEvent.data))}
-              sharedCookiesEnabled
-              thirdPartyCookiesEnabled
-              domStorageEnabled
-              style={styles.webview}
-            />
+            {webview}
           </View>
         ) : null}
       </Modal>
@@ -95,4 +102,5 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg, paddingTop: spacing.xl },
   header: { padding: spacing.md, gap: spacing.sm },
   webview: { flex: 1 },
+  hidden: { position: 'absolute', width: 1, height: 1, opacity: 0, top: 0, left: 0 },
 });
