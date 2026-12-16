@@ -9,7 +9,7 @@ export const STORE_IDS: StoreId[] = ['epic', 'steam', 'gog', 'prime'];
 export function createAdapters(accounts: AccountStatusSource, deps: AdapterDeps = {}): StoreAdapter[] {
   return [
     createEpicAdapter(accounts, deps),
-    createSteamAdapter(accounts),
+    createSteamAdapter(accounts, deps),
     createGogAdapter(accounts),
     createPrimeAdapter(accounts),
   ];
