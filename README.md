@@ -2,7 +2,7 @@
 
 Open-source mobile app (Android and iOS) that claims free games from **Epic Games**, **Steam**, **GOG** and **Prime Gaming** for you, using the login sessions you create yourself on your own device.
 
-> **Status: early development (Stage 3 – Steam).** Epic Games and Steam lookup and claiming are implemented but **have not yet been verified against the live sites** (see [Epic Games notes](#epic-games-notes) and [Steam notes](#steam-notes)). GOG and Prime Gaming are still stubs that return no games. See the [roadmap](#roadmap).
+> **Status: early development (Stage 4 – GOG).** Epic Games, Steam and GOG lookup and claiming are implemented but **have not yet been verified against the live sites** (see [Epic Games notes](#epic-games-notes) and [Steam notes](#steam-notes) and [GOG notes](#gog-notes)). Prime Gaming is still a stub that return no games. See the [roadmap](#roadmap).
 
 ## How it works
 
@@ -36,6 +36,12 @@ interface StoreAdapter {
 - **Finding games** reads Steam's public storefront feed (`featuredcategories`) and keeps items that are 100% off from a real price ("free to keep"). Free-to-play games and free weekends are ignored. Limitation: only promotions Steam features on its storefront are seen.
 - **Claiming** opens the game's store page in the same visible WebView runner, handles the age gate, clicks **Add to Account**, then **Purchase for myself** and the final confirmation (accepting the agreement checkbox as you would). Like Epic, it only runs while the app is open.
 - Steam page structure and button labels are heuristics written without live access and will need on-device verification and upkeep.
+
+## GOG notes
+
+- **Finding games** queries GOG's public catalog API for products discounted to exactly 0 from a real price (giveaways and 100% sales). That API is undocumented, so parsing is defensive and may need updates.
+- **Claiming** opens the game's store page in the visible WebView runner and clicks **Add to library**, or **Add to cart** and then checkout, only while the app is open. Slugs are validated before building URLs.
+- Page heuristics were written without live access and need on-device verification.
 
 ## Privacy
 
@@ -84,7 +90,7 @@ CI (GitHub Actions) runs type check, lint and tests on every push and pull reque
 - [x] **Stage 1 – Foundation:** Expo + TypeScript scaffold, adapter interface and stubs, SQLite storage, WebView login flow, scheduling, notifications, CI.
 - [x] **Epic Games:** free games lookup and WebView-based claiming (needs on-device verification).
 - [x] **Steam:** free-to-keep promotions and WebView-based claiming (needs on-device verification).
-- [ ] **GOG:** giveaways and claiming.
+- [x] **GOG:** giveaways lookup and WebView-based claiming (needs on-device verification).
 - [ ] **Prime Gaming:** monthly games and claiming.
 - [ ] Robust session-expiry detection and re-login prompts.
 - [ ] App icon, splash screen and store releases.
