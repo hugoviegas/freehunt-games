@@ -102,5 +102,5 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg, paddingTop: spacing.xl },
   header: { padding: spacing.md, gap: spacing.sm },
   webview: { flex: 1 },
-  hidden: { position: 'absolute', width: 1, height: 1, opacity: 0, top: 0, left: 0 },
+  hidden: { position: 'absolute', width: 400, height: 800, opacity: 0, top: 0, left: 0 },
 });

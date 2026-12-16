@@ -1,6 +1,6 @@
 import { createAdapters, STORE_IDS } from '../src/stores/registry';
 import { detectLoginComplete, isLoginPage, LOGIN_CONFIG } from '../src/stores/loginConfig';
-import type { AccountStatusSource, FreeGame, StoreAdapter } from '../src/stores/types';
+import type { AccountStatusSource, StoreAdapter } from '../src/stores/types';
 
 const accounts = (connected: string[]): AccountStatusSource => ({
   isConnected: async (id) => connected.includes(id),
@@ -22,15 +22,6 @@ describe('store adapters', () => {
   it('reports login state from the account source', async () => {
     const states = await Promise.all(adapters.map((a) => a.isLoggedIn()));
     expect(states).toEqual([true, false, false, false]);
-  });
-
-  it('returns no games and does not claim anything yet (stub stores)', async () => {
-    for (const a of adapters.filter((x) => x.id === 'prime')) {
-      expect(await a.checkFreeGames()).toEqual([]);
-      const game: FreeGame = { id: '1', storeId: a.id, title: 'T', url: 'https://example.com' };
-      const res = await a.claim(game);
-      expect(res.status).toBe('not_implemented');
-    }
   });
 });
 
