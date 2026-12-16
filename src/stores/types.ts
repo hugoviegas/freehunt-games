@@ -9,9 +9,17 @@ export interface FreeGame {
   url: string;
   /** ISO date when the free offer ends, if known. */
   endsAt?: string;
+  /** Store-specific data needed to claim (e.g. Epic namespace / offer id). */
+  meta?: Record<string, string>;
 }
 
-export type ClaimStatus = 'claimed' | 'already_owned' | 'failed' | 'not_implemented';
+export type ClaimStatus =
+  | 'claimed'
+  | 'already_owned'
+  | 'failed'
+  | 'not_implemented'
+  /** Claiming needs the app open (it drives a WebView); not possible from a background task. */
+  | 'requires_app';
 
 export interface ClaimResult {
   game: FreeGame;
@@ -38,4 +46,37 @@ export interface StoreAdapter {
 /** Lets adapters read connection state without depending on the database directly. */
 export interface AccountStatusSource {
   isConnected(storeId: StoreId): Promise<boolean>;
+}
+
+/** Outcome reported by the script injected into a claim WebView. */
+export interface WebClaimOutcome {
+  status: 'claimed' | 'already_owned' | 'login_required' | 'failed';
+  message?: string;
+}
+
+export interface WebClaimRequest {
+  /** Page to open (official store URL). */
+  url: string;
+  /** JavaScript injected into the page; it must post a JSON `WebClaimOutcome` string. */
+  script: string;
+  /** Shown to the user while the claim runs. */
+  title: string;
+  timeoutMs?: number;
+}
+
+/**
+ * Runs a claim inside a visible WebView that shares the user's login session.
+ * Only available while the app is in the foreground.
+ */
+export interface WebClaimRunner {
+  run(request: WebClaimRequest): Promise<WebClaimOutcome>;
+}
+
+export interface AdapterDeps {
+  claimRunner?: WebClaimRunner;
+  /** Called when a store reports the session is no longer valid. */
+  onSessionExpired?: (storeId: StoreId) => Promise<void>;
+  /** Injectable for tests. */
+  fetchImpl?: typeof fetch;
+  now?: () => Date;
 }

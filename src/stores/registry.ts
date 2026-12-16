@@ -2,13 +2,13 @@ import { createEpicAdapter } from './adapters/epic';
 import { createGogAdapter } from './adapters/gog';
 import { createPrimeAdapter } from './adapters/prime';
 import { createSteamAdapter } from './adapters/steam';
-import type { AccountStatusSource, StoreAdapter, StoreId } from './types';
+import type { AccountStatusSource, AdapterDeps, StoreAdapter, StoreId } from './types';
 
 export const STORE_IDS: StoreId[] = ['epic', 'steam', 'gog', 'prime'];
 
-export function createAdapters(accounts: AccountStatusSource): StoreAdapter[] {
+export function createAdapters(accounts: AccountStatusSource, deps: AdapterDeps = {}): StoreAdapter[] {
   return [
-    createEpicAdapter(accounts),
+    createEpicAdapter(accounts, deps),
     createSteamAdapter(accounts),
     createGogAdapter(accounts),
     createPrimeAdapter(accounts),
