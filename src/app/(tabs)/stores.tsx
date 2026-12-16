@@ -10,6 +10,7 @@ interface Row {
   name: string;
   connected: boolean;
   connectedAt: string | null;
+  needsReconnect: boolean;
 }
 
 export default function StoresScreen() {
@@ -22,6 +23,7 @@ export default function StoresScreen() {
         name: a.name,
         connected: await a.isLoggedIn(),
         connectedAt: accounts.find((x) => x.storeId === a.id)?.connectedAt ?? null,
+        needsReconnect: accounts.find((x) => x.storeId === a.id)?.needsReconnect ?? false,
       })),
     );
   }, []);
@@ -43,6 +45,7 @@ export default function StoresScreen() {
           name={s.name}
           connected={s.connected}
           connectedAt={s.connectedAt}
+          needsReconnect={s.needsReconnect}
           onConnect={() => router.push({ pathname: '/connect/[storeId]', params: { storeId: s.id } })}
           onDisconnect={() => disconnect(s.id)}
         />

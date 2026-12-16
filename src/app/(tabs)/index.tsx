@@ -18,14 +18,16 @@ export default function HomeScreen() {
       const connected = (
         await Promise.all(adapters.map(async (a) => ((await a.isLoggedIn()) ? a.name : null)))
       ).filter((n): n is string => n !== null);
+      const expired = (await repos.accounts.list()).filter((a) => a.needsReconnect).map((a): string => a.storeId);
       return {
+        expired,
         connected,
         total: adapters.length,
         recent: await repos.claims.list(5),
         lastCheck: await repos.settings.get(LAST_CHECK_KEY),
       };
     },
-    { connected: [] as string[], total: 4, recent: [], lastCheck: null as string | null },
+    { expired: [] as string[], connected: [] as string[], total: 4, recent: [], lastCheck: null as string | null },
   );
 
   async function checkNow() {
@@ -57,6 +59,9 @@ export default function HomeScreen() {
         <Muted>
           Last check: {data.lastCheck ? new Date(data.lastCheck).toLocaleString() : 'never'}
         </Muted>
+        {data.expired.length > 0 ? (
+          <Muted>Reconnect needed: {data.expired.join(', ')} (Stores tab).</Muted>
+        ) : null}
         <Button title="Check now" onPress={checkNow} loading={checking} />
         {message ? <Muted>{message}</Muted> : null}
       </Card>
