@@ -190,3 +190,46 @@ export function createSettingsRepo(db: Database) {
     },
   };
 }
+
+/* ---------- event_log (diagnostics) ---------- */
+
+export type LogLevel = 'info' | 'warn' | 'error';
+
+export interface LogEvent {
+  id: number;
+  ts: string;
+  level: LogLevel;
+  storeId: StoreId | null;
+  message: string;
+}
+
+const MAX_LOG_ROWS = 500;
+const MAX_MESSAGE_LENGTH = 500;
+
+export function createEventLogRepo(db: Database) {
+  return {
+    async add(level: LogLevel, storeId: StoreId | null, message: string, now = new Date()): Promise<void> {
+      await db.runAsync('INSERT INTO event_log (ts, level, store_id, message) VALUES (?, ?, ?, ?)', [
+        now.toISOString(),
+        level,
+        storeId,
+        message.slice(0, MAX_MESSAGE_LENGTH),
+      ]);
+      // Keep the table small: drop everything but the newest rows.
+      await db.runAsync('DELETE FROM event_log WHERE id <= (SELECT MAX(id) FROM event_log) - ?', [MAX_LOG_ROWS]);
+    },
+    async list(limit = 200): Promise<LogEvent[]> {
+      const rows = await db.getAllAsync<{
+        id: number;
+        ts: string;
+        level: LogLevel;
+        store_id: StoreId | null;
+        message: string;
+      }>('SELECT * FROM event_log ORDER BY id DESC LIMIT ?', [limit]);
+      return rows.map((r) => ({ id: r.id, ts: r.ts, level: r.level, storeId: r.store_id, message: r.message }));
+    },
+    async clear(): Promise<void> {
+      await db.runAsync('DELETE FROM event_log');
+    },
+  };
+}

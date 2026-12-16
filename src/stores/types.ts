@@ -67,6 +67,8 @@ export interface WebClaimRequest {
   timeoutMs?: number;
   /** Run without showing the WebView (only for read-only discovery; the user can't interact). */
   hidden?: boolean;
+  /** Store this request belongs to (used for diagnostics). */
+  storeId?: StoreId;
 }
 
 /**

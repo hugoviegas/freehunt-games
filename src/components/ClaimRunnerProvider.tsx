@@ -2,6 +2,8 @@ import { createContext, useCallback, useContext, useMemo, useRef, useState, type
 import { Modal, StyleSheet, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 
+import { logEvent } from '../services/logging';
+import { safeUrl } from '../stores/safeUrl';
 import { parseOutcome } from '../stores/webClaim';
 import type { WebClaimOutcome, WebClaimRequest, WebClaimRunner } from '../stores/types';
 import { colors, spacing } from '../theme';
@@ -27,6 +29,11 @@ export function ClaimRunnerProvider({ children }: { children: ReactNode }) {
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
     setActive(null);
+    void logEvent(
+      outcome.status === 'failed' ? 'error' : 'info',
+      a.request.storeId ?? null,
+      `${a.request.title}: ${outcome.status}${outcome.message ? ` - ${outcome.message}` : ''}`,
+    );
     a.resolve(outcome);
   }, []);
 
@@ -41,6 +48,7 @@ export function ClaimRunnerProvider({ children }: { children: ReactNode }) {
                 () => finish(a, { status: 'failed', message: 'Timed out.' }),
                 request.timeoutMs ?? 120_000,
               );
+              void logEvent('info', request.storeId ?? null, `${request.title}: opening ${safeUrl(request.url)}`);
               setActive(a);
             }),
         );
@@ -60,6 +68,13 @@ export function ClaimRunnerProvider({ children }: { children: ReactNode }) {
       source={{ uri: active.request.url }}
       injectedJavaScript={active.request.script}
       onMessage={(e) => finish(active, parseOutcome(e.nativeEvent.data))}
+      onNavigationStateChange={(n) => {
+        if (!n.loading) void logEvent('info', active.request.storeId ?? null, `page: ${safeUrl(n.url)}`);
+      }}
+      onError={(e) => void logEvent('error', active.request.storeId ?? null, `web error: ${e.nativeEvent.description}`)}
+      onHttpError={(e) =>
+        void logEvent('warn', active.request.storeId ?? null, `http ${e.nativeEvent.statusCode}: ${safeUrl(e.nativeEvent.url)}`)
+      }
       sharedCookiesEnabled
       thirdPartyCookiesEnabled
       domStorageEnabled

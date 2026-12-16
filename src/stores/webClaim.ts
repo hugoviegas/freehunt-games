@@ -39,7 +39,7 @@ export async function claimViaWebView(
   }
   let outcome: WebClaimOutcome;
   try {
-    outcome = await deps.claimRunner.run(buildRequest());
+    outcome = await deps.claimRunner.run({ ...buildRequest(), storeId });
   } catch (e) {
     return { game, status: 'failed', message: e instanceof Error ? e.message : String(e) };
   }

@@ -1,6 +1,6 @@
 import { LAST_CHECK_KEY, type Repos } from '../db';
 import { createAdapters } from '../stores/registry';
-import type { AdapterDeps, ClaimResult, FreeGame, StoreAdapter } from '../stores/types';
+import type { AdapterDeps, ClaimResult, FreeGame, StoreAdapter, StoreId } from '../stores/types';
 
 export interface CheckSummary {
   /** Number of connected stores that were checked. */
@@ -19,6 +19,8 @@ export interface CheckDeps {
   adapters: StoreAdapter[];
   notify: (title: string, body: string) => Promise<void>;
   now?: () => Date;
+  /** Optional diagnostics sink. */
+  log?: (level: 'info' | 'warn' | 'error', storeId: StoreId | null, message: string) => Promise<void>;
 }
 
 /**
@@ -27,6 +29,14 @@ export interface CheckDeps {
  */
 export async function runCheck(deps: CheckDeps): Promise<CheckSummary> {
   const { repos, adapters, notify } = deps;
+  /** Diagnostics must never break a check. */
+  const log: NonNullable<CheckDeps['log']> = async (...args) => {
+    try {
+      await deps.log?.(...args);
+    } catch {
+      // ignore
+    }
+  };
   const summary: CheckSummary = { checkedStores: 0, gamesFound: 0, results: [], pending: [], errors: [] };
 
   for (const adapter of adapters) {
@@ -35,6 +45,7 @@ export async function runCheck(deps: CheckDeps): Promise<CheckSummary> {
       summary.checkedStores++;
       const games = await adapter.checkFreeGames();
       summary.gamesFound += games.length;
+      await log('info', adapter.id, `found ${games.length} free game(s)`);
       for (const game of games) {
         if (await repos.claims.hasClaimed(game.storeId, game.id)) continue;
         // Don't hammer a claim that just failed (or reopen the WebView on every launch).
@@ -55,11 +66,14 @@ export async function runCheck(deps: CheckDeps): Promise<CheckSummary> {
           message: result.message ?? null,
         });
         summary.results.push(result);
+        await log(result.status === 'failed' ? 'error' : 'info', adapter.id, `${game.title}: ${result.status}${result.message ? ` - ${result.message}` : ''}`);
         // The session may have expired during this claim: stop instead of failing every game.
         if (!(await adapter.isLoggedIn())) break;
       }
     } catch (e) {
-      summary.errors.push({ storeId: adapter.id, message: e instanceof Error ? e.message : String(e) });
+      const message = e instanceof Error ? e.message : String(e);
+      summary.errors.push({ storeId: adapter.id, message });
+      await log('error', adapter.id, `check failed: ${message}`);
     }
   }
 
@@ -108,5 +122,6 @@ export async function runCheckWithDefaults(deps: Pick<AdapterDeps, 'claimRunner'
       },
     }),
     notify: sendLocalNotification,
+    log: (level, storeId, message) => repos.events.add(level, storeId, message),
   });
 }

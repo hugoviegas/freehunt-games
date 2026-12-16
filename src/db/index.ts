@@ -4,6 +4,7 @@ import { migrate } from './schema';
 import {
   createAccountsRepo,
   createClaimHistoryRepo,
+  createEventLogRepo,
   createSettingsRepo,
 } from './repositories';
 import type { Database } from './types';
@@ -46,6 +47,7 @@ export function createRepos(db: Database) {
   return {
     accounts: createAccountsRepo(db),
     claims: createClaimHistoryRepo(db),
+    events: createEventLogRepo(db),
     settings: createSettingsRepo(db),
   };
 }

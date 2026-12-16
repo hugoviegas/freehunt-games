@@ -20,6 +20,7 @@ export function createPrimeAdapter(accounts: AccountStatusSource, deps: AdapterD
         title: 'Checking Prime Gaming',
         timeoutMs: 60_000,
         hidden: true,
+        storeId: 'prime',
       });
       if (outcome.status === 'login_required') {
         await deps.onSessionExpired?.('prime');

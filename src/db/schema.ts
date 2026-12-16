@@ -26,6 +26,16 @@ const MIGRATIONS: string[] = [
   `,
   // v2: remember that a store's session expired so the UI can ask the user to reconnect
   `ALTER TABLE store_accounts ADD COLUMN needs_reconnect INTEGER NOT NULL DEFAULT 0;`,
+  // v3: on-device diagnostics log (no secrets, URLs stored without query strings)
+  `
+  CREATE TABLE IF NOT EXISTS event_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts TEXT NOT NULL,
+    level TEXT NOT NULL,
+    store_id TEXT,
+    message TEXT NOT NULL
+  );
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;
