@@ -2,7 +2,7 @@
 
 Open-source mobile app (Android and iOS) that claims free games from **Epic Games**, **Steam**, **GOG** and **Prime Gaming** for you, using the login sessions you create yourself on your own device.
 
-> **Status: early development (Stage 5 – Prime Gaming).** Epic Games, Steam, GOG and Prime Gaming lookup and claiming are implemented but **have not yet been verified against the live sites** (see [Epic Games](#epic-games-notes), [Steam](#steam-notes), [GOG](#gog-notes) and [Prime Gaming](#prime-gaming-notes) notes). See the [roadmap](#roadmap).
+> **Status: early development (Stage 6 – hardening and release prep).** Epic Games, Steam, GOG and Prime Gaming lookup and claiming are implemented but **have not yet been verified against the live sites** (see [Epic Games](#epic-games-notes), [Steam](#steam-notes), [GOG](#gog-notes) and [Prime Gaming](#prime-gaming-notes) notes). See the [roadmap](#roadmap).
 
 ## How it works
 
@@ -82,6 +82,16 @@ Scan the QR code with Expo Go, or press `a` (Android) / `i` (iOS) in the termina
 
 Note: background checks use `expo-background-task`, which works best in a development build (`npx expo run:android` / `npx expo run:ios`) rather than Expo Go. The OS decides when background tasks actually run, so the configured interval is a minimum.
 
+### Building
+
+`eas.json` defines `development`, `preview` (Android APK) and `production` profiles. With the [EAS CLI](https://docs.expo.dev/eas/) installed and logged in to your own Expo account:
+
+```bash
+eas build --profile preview --platform android
+```
+
+The bundle identifier / package `com.freehunt.games` is a placeholder; change it in `app.json` before publishing.
+
 ### Scripts
 
 | Command | What it does |
@@ -99,8 +109,10 @@ CI (GitHub Actions) runs type check, lint and tests on every push and pull reque
 - [x] **Steam:** free-to-keep promotions and WebView-based claiming (needs on-device verification).
 - [x] **GOG:** giveaways lookup and WebView-based claiming (needs on-device verification).
 - [x] **Prime Gaming:** monthly games discovery and WebView-based claiming (needs on-device verification; linked-store redemption not yet).
-- [ ] Robust session-expiry detection and re-login prompts.
-- [ ] App icon, splash screen and store releases.
+- [x] Session-expiry handling: a store whose session expired is flagged, you get a local notification, and the Stores tab shows **Reconnect**. Failed claims are not retried for 12 hours.
+- [x] App icon, adaptive icon, splash screen and EAS build profiles.
+- [ ] On-device verification of all four stores (the main open item).
+- [ ] Store releases (Google Play / App Store) and linked-store redemption for Prime Gaming.
 
 ## Disclaimer
 
