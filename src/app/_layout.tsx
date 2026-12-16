@@ -41,6 +41,7 @@ export default function RootLayout() {
         }}
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="diagnostics" options={{ title: 'Diagnostics' }} />
         <Stack.Screen name="connect/[storeId]" options={{ title: 'Connect store', presentation: 'modal' }} />
       </Stack>
     </ClaimRunnerProvider>

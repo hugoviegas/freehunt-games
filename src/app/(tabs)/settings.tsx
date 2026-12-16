@@ -1,6 +1,7 @@
+import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Switch, View } from 'react-native';
 
-import { Body, Card, Muted, Screen, Title } from '../../components';
+import { Body, Button, Card, Muted, Screen, Title } from '../../components';
 import { DEFAULT_SETTINGS, getRepos, type AppSettings } from '../../db';
 import { useRepoData } from '../../hooks/useRepos';
 import { requestNotificationPermission } from '../../services/notifications';
@@ -10,6 +11,7 @@ import { colors, spacing } from '../../theme';
 const INTERVALS = [1, 3, 6, 12, 24];
 
 export default function SettingsScreen() {
+  const router = useRouter();
   const { data, reload } = useRepoData<AppSettings>((r) => r.settings.getAll(), DEFAULT_SETTINGS);
 
   async function setInterval(hours: number) {
@@ -56,6 +58,11 @@ export default function SettingsScreen() {
           </View>
           <Switch value={data.notificationsEnabled} onValueChange={setNotifications} />
         </View>
+      </Card>
+      <Card>
+        <Title>Diagnostics</Title>
+        <Muted>See what the app did during checks and claims, to report problems.</Muted>
+        <Button title="Open diagnostics" variant="secondary" onPress={() => router.push('/diagnostics')} />
       </Card>
     </Screen>
   );
