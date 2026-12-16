@@ -2,7 +2,7 @@
 
 Open-source mobile app (Android and iOS) that claims free games from **Epic Games**, **Steam**, **GOG** and **Prime Gaming** for you, using the login sessions you create yourself on your own device.
 
-> **Status: early development (Stage 1 – foundation).** The app skeleton, local database, login flow and scheduling are in place. **Actual claiming is not implemented yet**: every store adapter is a clearly marked stub that returns no games. See the [roadmap](#roadmap).
+> **Status: early development (Stage 2 – Epic Games).** Epic Games lookup and claiming are implemented but **have not yet been verified against the live site** (see [Epic Games notes](#epic-games-notes)). Steam, GOG and Prime Gaming are still stubs that return no games. See the [roadmap](#roadmap).
 
 ## How it works
 
@@ -22,6 +22,14 @@ interface StoreAdapter {
   claim(game: FreeGame): Promise<ClaimResult>;
 }
 ```
+
+## Epic Games notes
+
+- **Finding games** uses Epic's public promotions endpoint (no login needed), so it also works in background checks. Only offers that are 100% off *right now* count.
+- **Claiming** opens Epic's checkout page for the offer in a visible WebView that shares your Epic session, then clicks the same buttons you would ("I agree", "Place order"). If Epic shows a captcha or verification, you complete it in that window.
+- Because claiming needs a WebView, it only happens **while the app is open** (on launch and on **Check now**). Background checks only notify you that a free game is available.
+- If Epic asks you to sign in again, the store is marked disconnected and you are asked to reconnect.
+- The checkout URL and page heuristics are best-effort and will need maintenance when Epic changes its site.
 
 ## Privacy
 
@@ -68,7 +76,7 @@ CI (GitHub Actions) runs type check, lint and tests on every push and pull reque
 ## Roadmap
 
 - [x] **Stage 1 – Foundation:** Expo + TypeScript scaffold, adapter interface and stubs, SQLite storage, WebView login flow, scheduling, notifications, CI.
-- [ ] **Epic Games:** weekly free games lookup and claiming.
+- [x] **Epic Games:** free games lookup and WebView-based claiming (needs on-device verification).
 - [ ] **Steam:** free-to-keep promotions and claiming.
 - [ ] **GOG:** giveaways and claiming.
 - [ ] **Prime Gaming:** monthly games and claiming.
