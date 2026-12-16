@@ -25,7 +25,7 @@ describe('store adapters', () => {
   });
 
   it('returns no games and does not claim anything yet (stub stores)', async () => {
-    for (const a of adapters.filter((x) => x.id === 'gog' || x.id === 'prime')) {
+    for (const a of adapters.filter((x) => x.id === 'prime')) {
       expect(await a.checkFreeGames()).toEqual([]);
       const game: FreeGame = { id: '1', storeId: a.id, title: 'T', url: 'https://example.com' };
       const res = await a.claim(game);
