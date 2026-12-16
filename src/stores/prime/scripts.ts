@@ -35,7 +35,7 @@ export const PRIME_DISCOVER_SCRIPT = `
             var a = links[i];
             var card = a.closest('.item-card, [data-a-target="item-card"]') || a;
             var label = text(card);
-            if (/\\b(claimed|in library)\\b/i.test(label) && !/\\b(claim|get game)\\b/i.test(label.replace(/claimed/ig, ''))) continue;
+            if (/(claimed|in library)/i.test(label) && !/(claim|get game)/i.test(label.replace(/claimed/ig, ''))) continue;
             var m = /amzn1\\.pg\\.item\\.[A-Za-z0-9-]+/.exec(a.href);
             if (!m || seen[m[0]]) continue;
             seen[m[0]] = true;
