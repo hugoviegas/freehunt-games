@@ -2,7 +2,7 @@
 
 Open-source mobile app (Android and iOS) that claims free games from **Epic Games**, **Steam**, **GOG** and **Prime Gaming** for you, using the login sessions you create yourself on your own device.
 
-> **Status: early development (Stage 5 – Prime Gaming).** Epic Games, Steam, GOG and Prime Gaming lookup and claiming are implemented but **have not yet been verified against the live sites** (see [Epic Games notes](#epic-games-notes) and [Steam notes](#steam-notes) and [GOG notes](#gog-notes)). Prime Gaming is still a stub that return no games. See the [roadmap](#roadmap).
+> **Status: early development (Stage 5 – Prime Gaming).** Epic Games, Steam, GOG and Prime Gaming lookup and claiming are implemented but **have not yet been verified against the live sites** (see [Epic Games](#epic-games-notes), [Steam](#steam-notes), [GOG](#gog-notes) and [Prime Gaming](#prime-gaming-notes) notes). See the [roadmap](#roadmap).
 
 ## How it works
 
@@ -65,7 +65,7 @@ src/
   components/   Reusable UI components
   db/           SQLite schema, migrations and repositories
   services/     Check runner, background scheduling, local notifications
-  stores/       StoreAdapter interface, stub adapters, login-detection config
+  stores/       StoreAdapter interface, per-store adapters, claim scripts, login-detection config
 __tests__/      Jest unit tests
 ```
 
