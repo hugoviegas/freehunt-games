@@ -24,6 +24,20 @@ describe('migrations', () => {
     expect(v?.user_version).toBe(SCHEMA_VERSION);
   });
 
+  it('upgrades a v1 database, keeping rows and adding needs_reconnect', async () => {
+    const db = createMemoryDb();
+    await db.execAsync(
+      `CREATE TABLE store_accounts (store_id TEXT PRIMARY KEY NOT NULL, connected INTEGER NOT NULL DEFAULT 0, connected_at TEXT);
+       INSERT INTO store_accounts VALUES ('epic', 1, '2026-01-01T00:00:00.000Z');
+       PRAGMA user_version = 1;`,
+    );
+    await migrate(db);
+    const accounts = await createAccountsRepo(db).list();
+    expect(accounts).toEqual([
+      { storeId: 'epic', connected: true, connectedAt: '2026-01-01T00:00:00.000Z', needsReconnect: false },
+    ]);
+  });
+
   it('is idempotent', async () => {
     const db = await setup();
     await expect(migrate(db)).resolves.toBeUndefined();
@@ -37,10 +51,22 @@ describe('store accounts', () => {
     await repo.setConnected('epic', true, new Date('2026-01-01T00:00:00Z'));
     expect(await repo.isConnected('epic')).toBe(true);
     expect(await repo.list()).toEqual([
-      { storeId: 'epic', connected: true, connectedAt: '2026-01-01T00:00:00.000Z' },
+      { storeId: 'epic', connected: true, connectedAt: '2026-01-01T00:00:00.000Z', needsReconnect: false },
     ]);
     await repo.setConnected('epic', false);
     expect(await repo.isConnected('epic')).toBe(false);
+  });
+
+  it('flags expired sessions until the user reconnects', async () => {
+    const repo = createAccountsRepo(await setup());
+    await repo.setConnected('gog', true);
+    await repo.markExpired('gog');
+    expect(await repo.isConnected('gog')).toBe(false);
+    expect((await repo.list())[0]).toMatchObject({ connected: false, needsReconnect: true });
+    await repo.setConnected('gog', true);
+    expect((await repo.list())[0]).toMatchObject({ connected: true, needsReconnect: false });
+    await repo.markExpired('steam'); // works even without a prior row
+    expect((await repo.list()).find((a) => a.storeId === 'steam')?.needsReconnect).toBe(true);
   });
 });
 
@@ -54,6 +80,16 @@ describe('claim history', () => {
     expect(list.map((c) => c.title)).toEqual(['B', 'A']);
     expect(await repo.hasClaimed('steam', 'a')).toBe(true);
     expect(await repo.hasClaimed('gog', 'a')).toBe(false);
+  });
+
+  it('knows when the latest attempt failed recently', async () => {
+    const repo = createClaimHistoryRepo(await setup());
+    const base = { storeId: 'epic', gameId: 'g', title: 'G', url: null, message: null } as const;
+    await repo.add({ ...base, status: 'failed', claimedAt: '2026-01-01T10:00:00.000Z' });
+    expect(await repo.failedSince('epic', 'g', '2026-01-01T09:00:00.000Z')).toBe(true);
+    expect(await repo.failedSince('epic', 'g', '2026-01-01T11:00:00.000Z')).toBe(false);
+    await repo.add({ ...base, status: 'claimed', claimedAt: '2026-01-01T10:30:00.000Z' });
+    expect(await repo.failedSince('epic', 'g', '2026-01-01T09:00:00.000Z')).toBe(false);
   });
 });
 

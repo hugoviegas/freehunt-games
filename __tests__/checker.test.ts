@@ -79,4 +79,33 @@ describe('runCheck', () => {
     await runCheck({ repos, notify, adapters });
     expect(notify).toHaveBeenCalledTimes(1);
   });
+
+  it('does not retry a game whose claim failed recently, and does not log it twice', async () => {
+    const repos = await setup();
+    const claim = jest.fn(async (g: FreeGame) => ({ game: g, status: 'failed' as const, message: 'nope' }));
+    const adapters = [fakeAdapter({ claim })];
+    await runCheck({ repos, notify: jest.fn(), adapters });
+    await runCheck({ repos, notify: jest.fn(), adapters });
+    expect(claim).toHaveBeenCalledTimes(1);
+    expect(await repos.claims.list()).toHaveLength(1);
+    // a day later it is tried again
+    await runCheck({ repos, notify: jest.fn(), adapters, now: () => new Date(Date.now() + 24 * 3600 * 1000) });
+    expect(claim).toHaveBeenCalledTimes(2);
+  });
+
+  it('stops claiming the remaining games once the session expires', async () => {
+    const repos = await setup();
+    let loggedIn = true;
+    const claim = jest.fn(async (g: FreeGame) => {
+      loggedIn = false; // simulates onSessionExpired
+      return { game: g, status: 'failed' as const, message: 'expired' };
+    });
+    const two = [game, { ...game, id: 'g2', title: 'Second' }];
+    await runCheck({
+      repos,
+      notify: jest.fn(),
+      adapters: [fakeAdapter({ isLoggedIn: async () => loggedIn, checkFreeGames: async () => two, claim })],
+    });
+    expect(claim).toHaveBeenCalledTimes(1);
+  });
 });
