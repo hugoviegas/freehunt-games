@@ -7,6 +7,7 @@ const STATUS_LABEL: Record<ClaimRecord['status'], string> = {
   already_owned: 'Already owned',
   failed: 'Failed',
   not_implemented: 'Not implemented',
+  requires_app: 'Waiting for app',
 };
 
 export function ClaimItem({ claim }: { claim: ClaimRecord }) {
