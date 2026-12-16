@@ -2,7 +2,7 @@
 
 Open-source mobile app (Android and iOS) that claims free games from **Epic Games**, **Steam**, **GOG** and **Prime Gaming** for you, using the login sessions you create yourself on your own device.
 
-> **Status: early development (Stage 2 – Epic Games).** Epic Games lookup and claiming are implemented but **have not yet been verified against the live site** (see [Epic Games notes](#epic-games-notes)). Steam, GOG and Prime Gaming are still stubs that return no games. See the [roadmap](#roadmap).
+> **Status: early development (Stage 3 – Steam).** Epic Games and Steam lookup and claiming are implemented but **have not yet been verified against the live sites** (see [Epic Games notes](#epic-games-notes) and [Steam notes](#steam-notes)). GOG and Prime Gaming are still stubs that return no games. See the [roadmap](#roadmap).
 
 ## How it works
 
@@ -30,6 +30,12 @@ interface StoreAdapter {
 - Because claiming needs a WebView, it only happens **while the app is open** (on launch and on **Check now**). Background checks only notify you that a free game is available.
 - If Epic asks you to sign in again, the store is marked disconnected and you are asked to reconnect.
 - The checkout URL and page heuristics are best-effort and will need maintenance when Epic changes its site.
+
+## Steam notes
+
+- **Finding games** reads Steam's public storefront feed (`featuredcategories`) and keeps items that are 100% off from a real price ("free to keep"). Free-to-play games and free weekends are ignored. Limitation: only promotions Steam features on its storefront are seen.
+- **Claiming** opens the game's store page in the same visible WebView runner, handles the age gate, clicks **Add to Account**, then **Purchase for myself** and the final confirmation (accepting the agreement checkbox as you would). Like Epic, it only runs while the app is open.
+- Steam page structure and button labels are heuristics written without live access and will need on-device verification and upkeep.
 
 ## Privacy
 
@@ -77,7 +83,7 @@ CI (GitHub Actions) runs type check, lint and tests on every push and pull reque
 
 - [x] **Stage 1 – Foundation:** Expo + TypeScript scaffold, adapter interface and stubs, SQLite storage, WebView login flow, scheduling, notifications, CI.
 - [x] **Epic Games:** free games lookup and WebView-based claiming (needs on-device verification).
-- [ ] **Steam:** free-to-keep promotions and claiming.
+- [x] **Steam:** free-to-keep promotions and WebView-based claiming (needs on-device verification).
 - [ ] **GOG:** giveaways and claiming.
 - [ ] **Prime Gaming:** monthly games and claiming.
 - [ ] Robust session-expiry detection and re-login prompts.
