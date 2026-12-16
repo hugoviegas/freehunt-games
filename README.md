@@ -2,7 +2,7 @@
 
 Open-source mobile app (Android and iOS) that claims free games from **Epic Games**, **Steam**, **GOG** and **Prime Gaming** for you, using the login sessions you create yourself on your own device.
 
-> **Status: early development (Stage 6 – hardening and release prep).** Epic Games, Steam, GOG and Prime Gaming lookup and claiming are implemented but **have not yet been verified against the live sites** (see [Epic Games](#epic-games-notes), [Steam](#steam-notes), [GOG](#gog-notes) and [Prime Gaming](#prime-gaming-notes) notes). See the [roadmap](#roadmap).
+> **Status: early development (Stage 7 – on-device verification tooling).** Epic Games, Steam, GOG and Prime Gaming lookup and claiming are implemented but **have not yet been verified against the live sites** (see [Epic Games](#epic-games-notes), [Steam](#steam-notes), [GOG](#gog-notes) and [Prime Gaming](#prime-gaming-notes) notes). See the [roadmap](#roadmap).
 
 ## How it works
 
@@ -49,6 +49,10 @@ interface StoreAdapter {
 - **Claiming** opens the offer page and clicks **Get game / Claim**, then confirms the button turned into "Claimed". Offers scraped from the page are validated (https, `gaming.amazon.com` only) before use.
 - Out of scope for now: redeeming codes in linked stores (e.g. GOG/Epic/Legacy Games keys) and in-game loot.
 - Selectors and button labels were written without live access and need on-device verification and upkeep.
+
+## Troubleshooting
+
+If a store does not connect or a claim fails, open **Settings > Diagnostics**, tap **Share log** and attach it to an issue. The log contains page paths (no query strings), outcomes, errors and, on timeouts, up to 15 visible button labels. It never contains passwords, but review it before sharing. Use **Clear log** afterwards.
 
 ## Privacy
 
@@ -111,7 +115,8 @@ CI (GitHub Actions) runs type check, lint and tests on every push and pull reque
 - [x] **Prime Gaming:** monthly games discovery and WebView-based claiming (needs on-device verification; linked-store redemption not yet).
 - [x] Session-expiry handling: a store whose session expired is flagged, you get a local notification, and the Stores tab shows **Reconnect**. Failed claims are not retried for 12 hours.
 - [x] App icon, adaptive icon, splash screen and EAS build profiles.
-- [ ] On-device verification of all four stores (the main open item).
+- [x] Verification tooling: **Settings > Diagnostics** shows an on-device log (pages visited without query strings, outcomes, errors, and the visible button labels when a script times out) that can be shared to fix selectors; the connect screen has an **I'm signed in** fallback if login detection fails.
+- [ ] On-device verification of all four stores (the main open item; use Diagnostics to report what failed).
 - [ ] Store releases (Google Play / App Store) and linked-store redemption for Prime Gaming.
 
 ## Disclaimer
