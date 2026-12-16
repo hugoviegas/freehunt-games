@@ -11,13 +11,30 @@ import type { Database } from './types';
 export * from './repositories';
 export type { Database } from './types';
 
+type BindParams = SQLite.SQLiteBindParams;
+
+function wrap(raw: SQLite.SQLiteDatabase): Database {
+  return {
+    execAsync: (sql) => raw.execAsync(sql),
+    runAsync: async (sql, params) => {
+      const r = await raw.runAsync(sql, (params ?? []) as BindParams);
+      return { lastInsertRowId: r.lastInsertRowId, changes: r.changes };
+    },
+    getAllAsync: <T>(sql: string, params?: unknown[]) =>
+      raw.getAllAsync<T>(sql, (params ?? []) as BindParams),
+    getFirstAsync: <T>(sql: string, params?: unknown[]) =>
+      raw.getFirstAsync<T>(sql, (params ?? []) as BindParams),
+  };
+}
+
 let dbPromise: Promise<Database> | null = null;
 
 /** Opens (once) and migrates the on-device database. Safe to call from background tasks. */
 export function getDatabase(): Promise<Database> {
   if (!dbPromise) {
     dbPromise = (async () => {
-      const db = await SQLite.openDatabaseAsync('freehunt.db');
+      const raw = await SQLite.openDatabaseAsync('freehunt.db');
+      const db = wrap(raw);
       await migrate(db);
       return db;
     })();
