@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { useClaimRunner } from '../../components/ClaimRunnerProvider';
 import { Button, Card, ClaimItem, EmptyState, Muted, Screen, Title } from '../../components';
 import { LAST_CHECK_KEY } from '../../db';
 import { useRepoData } from '../../hooks/useRepos';
@@ -7,6 +8,7 @@ import { runCheckWithDefaults } from '../../services/checker';
 import { createAdapters } from '../../stores/registry';
 
 export default function HomeScreen() {
+  const claimRunner = useClaimRunner();
   const [checking, setChecking] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -30,11 +32,11 @@ export default function HomeScreen() {
     setChecking(true);
     setMessage(null);
     try {
-      const s = await runCheckWithDefaults();
+      const s = await runCheckWithDefaults({ claimRunner });
       setMessage(
         s.checkedStores === 0
           ? 'No connected stores to check. Connect one in the Stores tab.'
-          : `Checked ${s.checkedStores} store(s), found ${s.gamesFound} free game(s).`,
+          : `Checked ${s.checkedStores} store(s), found ${s.gamesFound} free game(s), claimed ${s.results.filter((r) => r.status === 'claimed').length}.`,
       );
       await reload();
     } catch (e) {
