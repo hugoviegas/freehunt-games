@@ -1,3 +1,4 @@
+import { DESCRIBE_PAGE_JS } from '../scriptDebug';
 import type { FreeGame } from '../types';
 
 /**
@@ -24,6 +25,7 @@ export const EPIC_CLAIM_SCRIPT = `
   if (window.__freehuntRunning) return;
   window.__freehuntRunning = true;
   var done = false;
+${DESCRIBE_PAGE_JS}
   function post(status, message) {
     if (done) return;
     done = true;
@@ -66,7 +68,7 @@ export const EPIC_CLAIM_SCRIPT = `
     }
     if (ticks > 180) {
       clearInterval(timer);
-      post('failed', 'Timed out waiting for the checkout page.');
+      post('failed', 'Timed out waiting for the checkout page.' + describePage());
     }
   }, 1000);
 })();

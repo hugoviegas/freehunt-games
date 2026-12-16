@@ -1,3 +1,4 @@
+import { DESCRIBE_PAGE_JS } from '../scriptDebug';
 /**
  * Scripts for Prime Gaming (gaming.amazon.com). There is no public API for the offers, so
  * discovery reads the page the signed-in user sees. NOTE: selectors/heuristics are best-effort,
@@ -10,6 +11,7 @@ export const PRIME_DISCOVER_SCRIPT = `
   if (window.__freehuntRunning) return;
   window.__freehuntRunning = true;
   var done = false;
+${DESCRIBE_PAGE_JS}
   function post(status, message, data) {
     if (done) return;
     done = true;
@@ -53,7 +55,7 @@ export const PRIME_DISCOVER_SCRIPT = `
     }
     if (ticks > 40) {
       clearInterval(timer);
-      post('failed', 'Timed out loading Prime Gaming. Make sure you are signed in.');
+      post('failed', 'Timed out loading Prime Gaming. Make sure you are signed in.' + describePage());
     }
   }, 1000);
 })();
@@ -66,6 +68,7 @@ export const PRIME_CLAIM_SCRIPT = `
   if (window.__freehuntRunning) return;
   window.__freehuntRunning = true;
   var done = false;
+${DESCRIBE_PAGE_JS}
   function post(status, message) {
     if (done) return;
     done = true;
@@ -112,7 +115,7 @@ export const PRIME_CLAIM_SCRIPT = `
     }
     if (ticks > 90) {
       clearInterval(timer);
-      post('failed', 'Timed out waiting for Prime Gaming.');
+      post('failed', 'Timed out waiting for Prime Gaming.' + describePage());
     }
   }, 1000);
 })();
