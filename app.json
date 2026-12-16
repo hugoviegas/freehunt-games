@@ -1,0 +1,22 @@
+{
+  "expo": {
+    "name": "FreeHunt Games",
+    "slug": "freehunt-games",
+    "scheme": "freehuntgames",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0f1115",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.freehunt.games"
+    },
+    "android": {
+      "package": "com.freehunt.games"
+    },
+    "plugins": ["expo-router", "expo-sqlite", "expo-background-task", "expo-notifications"],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
