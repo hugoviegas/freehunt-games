@@ -2,7 +2,7 @@
 
 Open-source mobile app (Android and iOS) that claims free games from **Epic Games**, **Steam**, **GOG** and **Prime Gaming** for you, using the login sessions you create yourself on your own device.
 
-> **Status: early development (Stage 4 – GOG).** Epic Games, Steam and GOG lookup and claiming are implemented but **have not yet been verified against the live sites** (see [Epic Games notes](#epic-games-notes) and [Steam notes](#steam-notes) and [GOG notes](#gog-notes)). Prime Gaming is still a stub that return no games. See the [roadmap](#roadmap).
+> **Status: early development (Stage 5 – Prime Gaming).** Epic Games, Steam, GOG and Prime Gaming lookup and claiming are implemented but **have not yet been verified against the live sites** (see [Epic Games notes](#epic-games-notes) and [Steam notes](#steam-notes) and [GOG notes](#gog-notes)). Prime Gaming is still a stub that return no games. See the [roadmap](#roadmap).
 
 ## How it works
 
@@ -42,6 +42,13 @@ interface StoreAdapter {
 - **Finding games** queries GOG's public catalog API for products discounted to exactly 0 from a real price (giveaways and 100% sales). That API is undocumented, so parsing is defensive and may need updates.
 - **Claiming** opens the game's store page in the visible WebView runner and clicks **Add to library**, or **Add to cart** and then checkout, only while the app is open. Slugs are validated before building URLs.
 - Page heuristics were written without live access and need on-device verification.
+
+## Prime Gaming notes
+
+- **Finding games:** Prime has no public offers API, so FreeHunt reads the "Free games" section of `gaming.amazon.com/home` as the signed-in user, through a hidden WebView. This only works **while the app is open**; background checks cannot see Prime offers (and send no notification for them).
+- **Claiming** opens the offer page and clicks **Get game / Claim**, then confirms the button turned into "Claimed". Offers scraped from the page are validated (https, `gaming.amazon.com` only) before use.
+- Out of scope for now: redeeming codes in linked stores (e.g. GOG/Epic/Legacy Games keys) and in-game loot.
+- Selectors and button labels were written without live access and need on-device verification and upkeep.
 
 ## Privacy
 
@@ -91,7 +98,7 @@ CI (GitHub Actions) runs type check, lint and tests on every push and pull reque
 - [x] **Epic Games:** free games lookup and WebView-based claiming (needs on-device verification).
 - [x] **Steam:** free-to-keep promotions and WebView-based claiming (needs on-device verification).
 - [x] **GOG:** giveaways lookup and WebView-based claiming (needs on-device verification).
-- [ ] **Prime Gaming:** monthly games and claiming.
+- [x] **Prime Gaming:** monthly games discovery and WebView-based claiming (needs on-device verification; linked-store redemption not yet).
 - [ ] Robust session-expiry detection and re-login prompts.
 - [ ] App icon, splash screen and store releases.
 
