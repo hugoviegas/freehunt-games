@@ -1,2 +1,84 @@
-# freehunt-games
-Open-source mobile app that claims free games from Epic, Steam, GOG and Prime Gaming for you.
+# FreeHunt Games
+
+Open-source mobile app (Android and iOS) that claims free games from **Epic Games**, **Steam**, **GOG** and **Prime Gaming** for you, using the login sessions you create yourself on your own device.
+
+> **Status: early development (Stage 1 – foundation).** The app skeleton, local database, login flow and scheduling are in place. **Actual claiming is not implemented yet**: every store adapter is a clearly marked stub that returns no games. See the [roadmap](#roadmap).
+
+## How it works
+
+1. You open **Stores** and tap **Connect** on a store. The app opens the store's **official login page** in an in-app WebView.
+2. You sign in there, exactly as you would in a browser. Cookies and the session stay inside the WebView's own storage.
+3. When the WebView lands on a signed-in page, FreeHunt marks the store as *connected* in its local database. Detection is intentionally simple (URL based).
+4. Periodically (and on **Check now**) FreeHunt asks every connected store's adapter for free games, claims the new ones through your session, records them in **History** and sends a **local notification**.
+
+Every store integration implements one small interface (`src/stores/types.ts`):
+
+```ts
+interface StoreAdapter {
+  id: StoreId;               // 'epic' | 'steam' | 'gog' | 'prime'
+  name: string;
+  isLoggedIn(): Promise<boolean>;
+  checkFreeGames(): Promise<FreeGame[]>;
+  claim(game: FreeGame): Promise<ClaimResult>;
+}
+```
+
+## Privacy
+
+- **No server.** There is no backend, no account, no analytics and no telemetry. The app talks only to the stores you connect.
+- **No passwords.** You type credentials into the store's own page. The app never asks for, reads, captures or stores them.
+- **Everything stays on your device.** Connection status, claim history and settings live in a local SQLite database; sessions live in the WebView's storage; notifications are local.
+- Disconnecting a store removes it from FreeHunt's database. In this stage it does **not** clear the WebView's cookies; sign out on the store's site (or clear the app's data) to fully end the session.
+
+## Project layout
+
+```
+src/
+  app/          Expo Router screens (Home, Stores, History, Settings, connect/[storeId])
+  components/   Reusable UI components
+  db/           SQLite schema, migrations and repositories
+  services/     Check runner, background scheduling, local notifications
+  stores/       StoreAdapter interface, stub adapters, login-detection config
+__tests__/      Jest unit tests
+```
+
+## Running it
+
+Requirements: Node.js 22+, and the [Expo Go](https://expo.dev/go) app or an Android/iOS emulator.
+
+```bash
+npm install
+npm start
+```
+
+Scan the QR code with Expo Go, or press `a` (Android) / `i` (iOS) in the terminal.
+
+Note: background checks use `expo-background-task`, which works best in a development build (`npx expo run:android` / `npx expo run:ios`) rather than Expo Go. The OS decides when background tasks actually run, so the configured interval is a minimum.
+
+### Scripts
+
+| Command | What it does |
+| --- | --- |
+| `npm run typecheck` | TypeScript type check |
+| `npm run lint` | ESLint (Expo config) |
+| `npm test` | Jest unit tests |
+
+CI (GitHub Actions) runs type check, lint and tests on every push and pull request.
+
+## Roadmap
+
+- [x] **Stage 1 – Foundation:** Expo + TypeScript scaffold, adapter interface and stubs, SQLite storage, WebView login flow, scheduling, notifications, CI.
+- [ ] **Epic Games:** weekly free games lookup and claiming.
+- [ ] **Steam:** free-to-keep promotions and claiming.
+- [ ] **GOG:** giveaways and claiming.
+- [ ] **Prime Gaming:** monthly games and claiming.
+- [ ] Robust session-expiry detection and re-login prompts.
+- [ ] App icon, splash screen and store releases.
+
+## Disclaimer
+
+FreeHunt Games is an independent project and is not affiliated with Epic Games, Valve, GOG or Amazon. Automating a store's website may be restricted by its terms of service; you use this app at your own risk and with your own accounts.
+
+## License
+
+[GPL-3.0](LICENSE). Copyright © the FreeHunt Games contributors.
