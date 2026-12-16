@@ -108,8 +108,9 @@ describe('gog claim script (DOM behaviour)', () => {
   });
 
   it('times out with failed', () => {
-    const post = run('<p>nothing</p>');
+    const post = run('<p>nothing</p><a href="/x">Sign in</a>');
     jest.advanceTimersByTime(185_000);
     expect(status(post)).toBe('failed');
+    expect(JSON.parse(post.mock.calls[0][0]).message).toMatch(/\[at www\.gog\.com\/en\/game\/giveaway_game; buttons: Sign in\]/);
   });
 });

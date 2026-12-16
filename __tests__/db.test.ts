@@ -2,6 +2,7 @@ import { migrate, SCHEMA_VERSION } from '../src/db/schema';
 import {
   createAccountsRepo,
   createClaimHistoryRepo,
+  createEventLogRepo,
   createSettingsRepo,
   DEFAULT_SETTINGS,
 } from '../src/db/repositories';
@@ -19,7 +20,7 @@ describe('migrations', () => {
     const tables = await db.getAllAsync<{ name: string }>(
       `SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name`,
     );
-    expect(tables.map((t) => t.name)).toEqual(['claim_history', 'settings', 'store_accounts']);
+    expect(tables.map((t) => t.name)).toEqual(['claim_history', 'event_log', 'settings', 'store_accounts']);
     const v = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
     expect(v?.user_version).toBe(SCHEMA_VERSION);
   });
@@ -99,5 +100,21 @@ describe('settings', () => {
     expect(await repo.getAll()).toEqual(DEFAULT_SETTINGS);
     await repo.update({ checkIntervalHours: 12, notificationsEnabled: false });
     expect(await repo.getAll()).toEqual({ checkIntervalHours: 12, notificationsEnabled: false });
+  });
+});
+
+describe('event log', () => {
+  it('stores newest first, truncates long messages, prunes and clears', async () => {
+    const repo = createEventLogRepo(await setup());
+    await repo.add('info', 'epic', 'first', new Date('2026-01-01T00:00:00Z'));
+    await repo.add('error', null, 'x'.repeat(2000));
+    const list = await repo.list();
+    expect(list.map((e) => e.level)).toEqual(['error', 'info']);
+    expect(list[0].message).toHaveLength(500);
+    expect(list[1]).toMatchObject({ storeId: 'epic', message: 'first' });
+    for (let i = 0; i < 520; i++) await repo.add('info', null, `m${i}`);
+    expect((await repo.list(1000)).length).toBeLessThanOrEqual(501);
+    await repo.clear();
+    expect(await repo.list()).toEqual([]);
   });
 });

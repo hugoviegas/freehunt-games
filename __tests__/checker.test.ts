@@ -108,4 +108,13 @@ describe('runCheck', () => {
     });
     expect(claim).toHaveBeenCalledTimes(1);
   });
+
+  it('writes diagnostics and survives a failing log sink', async () => {
+    const repos = await setup();
+    const log = jest.fn().mockRejectedValue(new Error('log broke'));
+    const s = await runCheck({ repos, notify: jest.fn(), log, adapters: [fakeAdapter()] });
+    expect(s.results).toHaveLength(1);
+    expect(log).toHaveBeenCalled();
+    expect(log.mock.calls.map((c) => c[2]).join('\n')).toContain('Free Game: claimed');
+  });
 });
