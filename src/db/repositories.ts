@@ -1,0 +1,171 @@
+import type { ClaimStatus, StoreId } from '../stores/types';
+import type { Database } from './types';
+
+/* ---------- store_accounts ---------- */
+
+export interface StoreAccount {
+  storeId: StoreId;
+  connected: boolean;
+  connectedAt: string | null;
+}
+
+interface AccountRow {
+  store_id: StoreId;
+  connected: number;
+  connected_at: string | null;
+}
+
+const toAccount = (r: AccountRow): StoreAccount => ({
+  storeId: r.store_id,
+  connected: r.connected === 1,
+  connectedAt: r.connected_at,
+});
+
+export function createAccountsRepo(db: Database) {
+  return {
+    async setConnected(storeId: StoreId, connected: boolean, now = new Date()): Promise<void> {
+      await db.runAsync(
+        `INSERT INTO store_accounts (store_id, connected, connected_at) VALUES (?, ?, ?)
+         ON CONFLICT(store_id) DO UPDATE SET connected = excluded.connected, connected_at = excluded.connected_at`,
+        [storeId, connected ? 1 : 0, connected ? now.toISOString() : null],
+      );
+    },
+    async isConnected(storeId: StoreId): Promise<boolean> {
+      const row = await db.getFirstAsync<AccountRow>(
+        'SELECT * FROM store_accounts WHERE store_id = ?',
+        [storeId],
+      );
+      return row?.connected === 1;
+    },
+    async list(): Promise<StoreAccount[]> {
+      const rows = await db.getAllAsync<AccountRow>('SELECT * FROM store_accounts');
+      return rows.map(toAccount);
+    },
+  };
+}
+
+/* ---------- claim_history ---------- */
+
+export interface ClaimRecord {
+  id: number;
+  storeId: StoreId;
+  gameId: string;
+  title: string;
+  url: string | null;
+  status: ClaimStatus;
+  message: string | null;
+  claimedAt: string;
+}
+
+export type NewClaimRecord = Omit<ClaimRecord, 'id' | 'claimedAt'> & { claimedAt?: string };
+
+interface ClaimRow {
+  id: number;
+  store_id: StoreId;
+  game_id: string;
+  title: string;
+  url: string | null;
+  status: ClaimStatus;
+  message: string | null;
+  claimed_at: string;
+}
+
+const toClaim = (r: ClaimRow): ClaimRecord => ({
+  id: r.id,
+  storeId: r.store_id,
+  gameId: r.game_id,
+  title: r.title,
+  url: r.url,
+  status: r.status,
+  message: r.message,
+  claimedAt: r.claimed_at,
+});
+
+export function createClaimHistoryRepo(db: Database) {
+  return {
+    async add(record: NewClaimRecord): Promise<number> {
+      const res = await db.runAsync(
+        `INSERT INTO claim_history (store_id, game_id, title, url, status, message, claimed_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        [
+          record.storeId,
+          record.gameId,
+          record.title,
+          record.url,
+          record.status,
+          record.message,
+          record.claimedAt ?? new Date().toISOString(),
+        ],
+      );
+      return res.lastInsertRowId;
+    },
+    async list(limit = 100): Promise<ClaimRecord[]> {
+      const rows = await db.getAllAsync<ClaimRow>(
+        'SELECT * FROM claim_history ORDER BY claimed_at DESC, id DESC LIMIT ?',
+        [limit],
+      );
+      return rows.map(toClaim);
+    },
+    async hasClaimed(storeId: StoreId, gameId: string): Promise<boolean> {
+      const row = await db.getFirstAsync<{ id: number }>(
+        `SELECT id FROM claim_history WHERE store_id = ? AND game_id = ? AND status IN ('claimed','already_owned') LIMIT 1`,
+        [storeId, gameId],
+      );
+      return row !== null;
+    },
+  };
+}
+
+/* ---------- settings ---------- */
+
+export interface AppSettings {
+  checkIntervalHours: number;
+  notificationsEnabled: boolean;
+}
+
+export const DEFAULT_SETTINGS: AppSettings = {
+  checkIntervalHours: 6,
+  notificationsEnabled: true,
+};
+
+export const LAST_CHECK_KEY = 'lastCheckAt';
+
+export function createSettingsRepo(db: Database) {
+  async function get(key: string): Promise<string | null> {
+    const row = await db.getFirstAsync<{ value: string }>(
+      'SELECT value FROM settings WHERE key = ?',
+      [key],
+    );
+    return row?.value ?? null;
+  }
+  async function set(key: string, value: string): Promise<void> {
+    await db.runAsync(
+      'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value',
+      [key, value],
+    );
+  }
+  return {
+    get,
+    set,
+    async getAll(): Promise<AppSettings> {
+      const hours = Number(await get('checkIntervalHours'));
+      const notifications = await get('notificationsEnabled');
+      return {
+        checkIntervalHours:
+          Number.isFinite(hours) && hours > 0 ? hours : DEFAULT_SETTINGS.checkIntervalHours,
+        notificationsEnabled:
+          notifications === null
+            ? DEFAULT_SETTINGS.notificationsEnabled
+            : notifications === 'true',
+      };
+    },
+    async update(patch: Partial<AppSettings>): Promise<void> {
+      if (patch.checkIntervalHours !== undefined) {
+        await set('checkIntervalHours', String(patch.checkIntervalHours));
+      }
+      if (patch.notificationsEnabled !== undefined) {
+        await set('notificationsEnabled', String(patch.notificationsEnabled));
+      }
+    },
+  };
+}
